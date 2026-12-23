@@ -12,15 +12,19 @@ replies until the business account is verified. See [docs/writeup.md](docs/write
 ## Try it
 
 - **Bot:** [t.me/PehlaGharRealtyBot](https://t.me/PehlaGharRealtyBot). Tap START, then e.g. `Looking for a 3BHK in Gurugram, budget 1.2 Cr` → `book a call tomorrow 4pm`.
-- **CRM (view only):** [Google Sheet](https://docs.google.com/spreadsheets/d/1_PN3RThNPhGVqcObYXAw-HJedD8LOQ3abE98RjDBNOo/edit?gid=0#gid=0). Watch your row's stage move New → Engaged → Booked.
+- **CRM (view only):** [Google Sheet](https://docs.google.com/spreadsheets/d/1KeKPxBZvbAjT5lAwsG-g70oFTQJwvubD5LuSBJgFVKY/edit?gid=0#gid=0). Watch your row's stage move New → Engaged → Booked.
 
-The bot runs on my laptop through a free tunnel, so it only replies while I have it running.
+The bot is hosted on Railway (n8n + Postgres, trial plan), so it replies without my laptop running.
 Pehla Ghar Realty is a demo brand: no real calls will be made.
+
+![Railway: n8n and Postgres online](assets/railway.png)
 
 ## How it works
 
+![n8n workflow](assets/workflow.png)
+
 ```
-Telegram / WhatsApp ─► Cloudflare tunnel ─► n8n (Docker)
+Telegram / WhatsApp ─► n8n (Railway, or Docker + Cloudflare tunnel locally)
   1. Input:        Chat In → Normalize Message → Check Duplicate → Ack Webhook (200) → Duplicate or Invalid?
   2. Lookup + AI:  Find Lead (Sheets) → Load Lead State → AI Extract Intent (OpenRouter, free models)
   3. Stage rule:   Decide Stage → Is New Booking?

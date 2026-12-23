@@ -1,10 +1,13 @@
 #!/usr/bin/env bash
-# Point the Telegram bot at the current tunnel. Re-run whenever the tunnel URL changes.
+# Point the Telegram bot at the current tunnel (or a host given as the first argument).
+# Usage: bash workflow-src/telegram-webhook.sh [my-app.up.railway.app]
 set -euo pipefail
 cd "$(dirname "$0")/.."
 set -a; . ./.env; set +a
 : "${TELEGRAM_BOT_TOKEN:?Put TELEGRAM_BOT_TOKEN in .env}"
-HOST=$(curl -s localhost:20241/quicktunnel | sed -n 's/.*"hostname":"\([^"]*\)".*/\1/p')
+# Optional argument: a fixed host (e.g. my-app.up.railway.app). Default: the local tunnel.
+HOST="${1:-$(curl -s localhost:20241/quicktunnel | sed -n 's/.*"hostname":"\([^"]*\)".*/\1/p')}"
+HOST="${HOST#https://}"; HOST="${HOST%%/*}"
 [ -n "$HOST" ] || { echo "Tunnel is not running"; exit 1; }
 curl -s "https://api.telegram.org/bot${TELEGRAM_BOT_TOKEN}/setWebhook" \
   --data-urlencode "url=https://${HOST}/webhook/chat" \

@@ -11,3 +11,5 @@ images/
 WhatsApp-CRM-Build-Plan.md
 docs/*
 !docs/writeup.md
+deploy/watchdog.log
+!assets/*.png
