@@ -1,0 +1,13 @@
+# secrets + local data
+.env
+n8n_data/
+cloudflared.log
+*.deb
+
+# not part of the project
+*.pdf
+*.png
+images/
+WhatsApp-CRM-Build-Plan.md
+docs/*
+!docs/writeup.md

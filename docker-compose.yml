@@ -1,0 +1,29 @@
+services:
+  n8n:
+    image: docker.n8n.io/n8nio/n8n
+    container_name: n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - WEBHOOK_URL=${WEBHOOK_URL}
+      - GENERIC_TIMEZONE=Asia/Kolkata
+      - TZ=Asia/Kolkata
+      - N8N_PROXY_HOPS=1
+      # AI key for the "AI Extract Intent" Code node (read via $env, never stored in the workflow)
+      - OPENROUTER_API_KEY=${OPENROUTER_API_KEY}
+      - N8N_BLOCK_ENV_ACCESS_IN_NODE=false
+      # Meta WhatsApp Cloud API (read via $env in Code nodes, never stored in the workflow)
+      - META_WA_TOKEN=${META_WA_TOKEN:-}
+      - META_PHONE_NUMBER_ID=${META_PHONE_NUMBER_ID:-}
+      - META_VERIFY_TOKEN=${META_VERIFY_TOKEN:-}
+      - META_GRAPH_VERSION=${META_GRAPH_VERSION:-v23.0}
+      # Telegram bot (live demo): token from @BotFather + secret checked on every webhook call
+      - TELEGRAM_BOT_TOKEN=${TELEGRAM_BOT_TOKEN:-}
+      - TELEGRAM_SECRET=${TELEGRAM_SECRET:-}
+      # Vonage Messages API (WhatsApp sandbox; account was blocked, untested)
+      - VONAGE_API_KEY=${VONAGE_API_KEY:-}
+      - VONAGE_API_SECRET=${VONAGE_API_SECRET:-}
+    volumes:
+      - ./n8n_data:/home/node/.n8n
+      - ./exports:/home/node/exports
