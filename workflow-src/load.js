@@ -32,6 +32,12 @@ const state = {
 const memory = $getWorkflowStaticData('global');
 // A brand-new lead (no CRM row, e.g. row deleted for a fresh demo) starts with no memory.
 state.lastBotReply = isNew ? '' : ((memory.lastBot && memory.lastBot[m.phone]) || '');
+// Recent turns of this enquiry (saved by "Build Reply"), so the AI keeps the context.
+const turns = isNew ? [] : ((memory.history && memory.history[m.phone]) || []);
+state.eventId = isNew ? '' : ((memory.events && memory.events[m.phone]) || '');
+const historyText = turns.length
+  ? turns.map((h) => `User: ${JSON.stringify(h.u)}\nYou: ${JSON.stringify(h.b)}`).join('\n')
+  : '(none)';
 
 const prompt = `You are a friendly property assistant on Telegram / WhatsApp for "Pehla Ghar Realty",
 a real-estate brokerage that helps people buy flats and homes in Gurugram, Noida and Delhi NCR.
@@ -39,12 +45,15 @@ Current IST time: ${m.now}
 Lead stage: ${state.currentStage}
 Known need: ${state.need || 'unknown'}
 Known budget: ${state.budget || 'unknown'}
+Booked call: ${state.bookingTime ? state.bookingTime + ' IST' : 'none'}
+Conversation so far (oldest first):
+${historyText}
 Your previous message to them: ${JSON.stringify(state.lastBotReply || '(none)')}
-User message: ${JSON.stringify(m.text)}
+New user message: ${JSON.stringify(m.text)}
 
 Return ONLY JSON with this shape:
 {
-  "intent": "greeting" | "sharing_needs" | "booking" | "question" | "other",
+  "intent": "greeting" | "sharing_needs" | "booking" | "reschedule" | "question" | "other",
   "need": string or null,
   "budget": string or null,
   "booking_time": string or null,
@@ -59,9 +68,13 @@ Field rules:
   If your previous message offered a call or site visit and they simply agree
   ("yes", "ok", "sure", "haan"), that IS booking.
   "nice to meet you", "call me with prices", "can I visit your website" are NOT booking.
+- intent "reschedule": the lead stage is already Booked and they want a different day/time
+  ("can we do 6pm instead", "kal ki jagah parso", "change it to Monday 11am").
+  Use the conversation so far: if you asked them for a new time and they now give one, that is reschedule.
 - need: short summary, e.g. "3BHK in Gurugram, ready to move", or null if not mentioned.
 - budget: e.g. "around 1.2 Cr" or "under 80 lakh", or null if not mentioned.
-- booking_time: ISO 8601 with +05:30 if they asked for a specific day/time, else null.
+- booking_time: ISO 8601 with +05:30 if they asked for a specific day/time (for booking or
+  reschedule), worked out from the current IST time above, else null.
 - The user may write in Hinglish; understand it, and reply in the same style they used
   (Hinglish in Roman script if they wrote Hinglish, otherwise simple English).
 
@@ -69,9 +82,11 @@ Reply rules (max 2 short sentences):
 - If locality/BHK or budget is unknown, ask for the most important missing one.
 - If both are known, briefly confirm and offer to book a quick call with a property advisor
   (on Google Meet) to shortlist options and plan a site visit.
+- Use the conversation so far: never ask again for something they already told you.
 - If intent is booking, say you are booking it (the system adds the time and link).
-- If the lead stage is already Booked: be helpful, but never promise to change or cancel the
-  booking yourself; say the team will confirm any change in this chat.
+- If intent is reschedule with a booking_time, say you are moving the call (the system adds the
+  new time). If they want to reschedule but gave no time, ask which day and time works.
+- Cancelling: say the team will confirm the cancellation in this chat.
 - Amenity questions (parking, gym, pool, security, power backup, schools nearby): say most
   societies in their range offer these and the advisor will confirm for each shortlisted project;
   never claim a specific project has them. Then continue with the missing info or the call offer.

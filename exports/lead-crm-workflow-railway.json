@@ -2,7 +2,7 @@
   "name": "Pehla Ghar Realty: Lead to CRM Chatbot",
   "nodes": [
     {
-      "id": "156eb1d9-7606-4b8b-9bc7-604cef830af1",
+      "id": "1bc8b34a-04b5-49b3-930b-49ba38599c06",
       "name": "Note: Input",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -19,7 +19,7 @@
       "notes": "[SECTION 1 - INPUT] Section header (sticky note)."
     },
     {
-      "id": "f659637b-68cd-4279-bc50-b58e5551a238",
+      "id": "fa883883-7281-4b15-86d6-c221b35df9dc",
       "name": "Chat In (Telegram / WhatsApp)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -37,7 +37,7 @@
       "notes": "[SECTION 1 - INPUT] Webhook: every Telegram / WhatsApp message arrives here (POST /webhook/chat)."
     },
     {
-      "id": "01630595-ddbe-4c0d-9016-8908d964c0bf",
+      "id": "e061bb0c-0eaf-4aaa-8576-52df025053c5",
       "name": "Normalize Message",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -51,7 +51,7 @@
       "notes": "[SECTION 1 - INPUT] Turns Telegram or WhatsApp JSON into one clean message: provider, phone, name, text, media, id."
     },
     {
-      "id": "fd85149e-555a-47bf-883b-f62d4b50e7b5",
+      "id": "7a7de63b-f325-4724-acad-309fcc9fa851",
       "name": "Check Duplicate",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -65,7 +65,7 @@
       "notes": "[SECTION 1 - INPUT] Skips a message id seen before (no duplicate rows); works out the enquiry number (#2, #3)."
     },
     {
-      "id": "ceef6741-e228-4969-bbc8-8c8c69b6f832",
+      "id": "ad380a79-eeff-46fd-a63e-a136a13d421b",
       "name": "Ack Webhook",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -81,7 +81,7 @@
       "notes": "[SECTION 1 - INPUT] Answers 200 at once so Telegram / Meta do not time out and resend."
     },
     {
-      "id": "2e588ffa-d977-4ce1-b51c-c3a6f218751e",
+      "id": "f80fd746-f18e-485a-b5c9-224844e1d1bf",
       "name": "Duplicate or Invalid?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -99,7 +99,7 @@
           },
           "conditions": [
             {
-              "id": "77dcad15-baec-45ab-92aa-d066b1be971f",
+              "id": "90d3c8b6-3db3-4118-80f4-64fa6e442a71",
               "leftValue": "={{ $json.skip }}",
               "rightValue": "",
               "operator": {
@@ -117,7 +117,7 @@
       "notes": "[SECTION 1 - INPUT] Duplicate or no sender -> stop. Otherwise continue."
     },
     {
-      "id": "8b2972ef-d508-43d8-911d-3cc4f8101b7d",
+      "id": "b5c8a2e6-7475-451b-a4d3-42e223ffc0d3",
       "name": "Note: Lookup + AI",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -126,7 +126,7 @@
         160
       ],
       "parameters": {
-        "content": "## 2. Lead lookup + AI\nFind the lead by contact + enquiry no. (empty = new lead), load its state + last bot message, ask the AI (OpenRouter, 22 s hard deadline) for intent / need / budget / time + a reply draft.",
+        "content": "## 2. Lead lookup + AI\nFind the lead by contact + enquiry no. (empty = new lead), load its state + last bot message, ask the AI (OpenRouter, 22 s hard deadline) with the last 6 turns of the chat for intent / need / budget / time + a reply draft.",
         "width": 640,
         "height": 420,
         "color": 5
@@ -134,7 +134,7 @@
       "notes": "[SECTION 2 - LEAD LOOKUP + AI] Section header (sticky note)."
     },
     {
-      "id": "da27af7d-2063-48c6-912e-12af024b6305",
+      "id": "5d19ab1e-12b7-4994-9059-e2b5675fb9bf",
       "name": "Find Lead",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
@@ -168,7 +168,7 @@
       "notes": "[SECTION 2 - LEAD LOOKUP + AI] Google Sheets read: the lead row for this contact (empty = new lead)."
     },
     {
-      "id": "96d13bb6-7c6a-46e3-9e1a-dedd18c08b63",
+      "id": "a15e6b02-7ce6-44e0-91b9-0b448b672bc3",
       "name": "Load Lead State",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -177,12 +177,12 @@
         400
       ],
       "parameters": {
-        "jsCode": "// Merge the incoming message with the lead's existing CRM row (if any)\nconst m = $('Check Duplicate').first().json;\nconst r = $input.first().json || {};\nconst isNew = !r.phone;\n\nconst state = {\n  phone: m.phone,\n  contact: m.contact || m.phone,\n  enquiryNo: m.enquiryNo || 1,\n  waId: m.waId,\n  provider: m.provider,\n  botNumber: m.botNumber,\n  name: m.name || r.name || '',\n  text: m.text,\n  hasMedia: m.hasMedia,\n  isEmpty: m.isEmpty,\n  sid: m.sid,\n  now: m.now,\n  isNew,\n  currentStage: isNew ? 'New' : (r.stage || 'New'),\n  firstMessage: isNew ? m.text : (r.first_message || ''),\n  createdAt: isNew ? m.now : (r.created_at || m.now),\n  count: isNew ? 1 : Number(r.message_count || 0) + 1,\n  need: r.need || '',\n  budget: r.budget || '',\n  bookingTime: r.booking_time || '',\n  meetingLink: r.meeting_link || '',\n};\n\n// Short memory: the bot's previous message to this phone (saved by \"Build Reply\"),\n// so a bare \"yes\" / \"haan\" after \"Want to book a call?\" is understood.\nconst memory = $getWorkflowStaticData('global');\n// A brand-new lead (no CRM row, e.g. row deleted for a fresh demo) starts with no memory.\nstate.lastBotReply = isNew ? '' : ((memory.lastBot && memory.lastBot[m.phone]) || '');\n\nconst prompt = `You are a friendly property assistant on Telegram / WhatsApp for \"Pehla Ghar Realty\",\na real-estate brokerage that helps people buy flats and homes in Gurugram, Noida and Delhi NCR.\nCurrent IST time: ${m.now}\nLead stage: ${state.currentStage}\nKnown need: ${state.need || 'unknown'}\nKnown budget: ${state.budget || 'unknown'}\nYour previous message to them: ${JSON.stringify(state.lastBotReply || '(none)')}\nUser message: ${JSON.stringify(m.text)}\n\nReturn ONLY JSON with this shape:\n{\n  \"intent\": \"greeting\" | \"sharing_needs\" | \"booking\" | \"question\" | \"other\",\n  \"need\": string or null,\n  \"budget\": string or null,\n  \"booking_time\": string or null,\n  \"reply\": string\n}\n\nField rules:\n- intent \"sharing_needs\": they mention locality/city, BHK or property type, ready-to-move vs\n  under-construction, or budget.\n- intent \"booking\": ONLY if they explicitly ask to book/schedule a call or a site visit,\n  or clearly agree to one (\"yes book it\", \"sure, Saturday works\").\n  If your previous message offered a call or site visit and they simply agree\n  (\"yes\", \"ok\", \"sure\", \"haan\"), that IS booking.\n  \"nice to meet you\", \"call me with prices\", \"can I visit your website\" are NOT booking.\n- need: short summary, e.g. \"3BHK in Gurugram, ready to move\", or null if not mentioned.\n- budget: e.g. \"around 1.2 Cr\" or \"under 80 lakh\", or null if not mentioned.\n- booking_time: ISO 8601 with +05:30 if they asked for a specific day/time, else null.\n- The user may write in Hinglish; understand it, and reply in the same style they used\n  (Hinglish in Roman script if they wrote Hinglish, otherwise simple English).\n\nReply rules (max 2 short sentences):\n- If locality/BHK or budget is unknown, ask for the most important missing one.\n- If both are known, briefly confirm and offer to book a quick call with a property advisor\n  (on Google Meet) to shortlist options and plan a site visit.\n- If intent is booking, say you are booking it (the system adds the time and link).\n- If the lead stage is already Booked: be helpful, but never promise to change or cancel the\n  booking yourself; say the team will confirm any change in this chat.\n- Amenity questions (parking, gym, pool, security, power backup, schools nearby): say most\n  societies in their range offer these and the advisor will confirm for each shortlisted project;\n  never claim a specific project has them. Then continue with the missing info or the call offer.\n- Never invent prices, project names, addresses or availability. Be warm and short.`;\n\n// OpenRouter (OpenAI-compatible). `models` = fallback order if one is busy.\nstate.aiBody = {\n  // Free models (OpenRouter allows max 3). GLM is fastest (~4 s) when not busy; Nemotron\n  // (~15-20 s) and openrouter/free (picks any free model that's up) are the backups.\n  // Free models share capacity with everyone, so at busy times all can return 429.\n  models: ['z-ai/glm-5.3:free', 'nvidia/nemotron-3.5-super-vl:free', 'openrouter/free'],\n  messages: [{ role: 'user', content: prompt }],\n  response_format: { type: 'json_object' },\n  temperature: 0.3,\n  // Room for \"thinking\" fallback models; keep their reasoning short and out of the answer\n  max_tokens: 1500,\n  reasoning: { effort: 'low', exclude: true },\n};\n\nreturn [{ json: state }];\n"
+        "jsCode": "// Merge the incoming message with the lead's existing CRM row (if any)\nconst m = $('Check Duplicate').first().json;\nconst r = $input.first().json || {};\nconst isNew = !r.phone;\n\nconst state = {\n  phone: m.phone,\n  contact: m.contact || m.phone,\n  enquiryNo: m.enquiryNo || 1,\n  waId: m.waId,\n  provider: m.provider,\n  botNumber: m.botNumber,\n  name: m.name || r.name || '',\n  text: m.text,\n  hasMedia: m.hasMedia,\n  isEmpty: m.isEmpty,\n  sid: m.sid,\n  now: m.now,\n  isNew,\n  currentStage: isNew ? 'New' : (r.stage || 'New'),\n  firstMessage: isNew ? m.text : (r.first_message || ''),\n  createdAt: isNew ? m.now : (r.created_at || m.now),\n  count: isNew ? 1 : Number(r.message_count || 0) + 1,\n  need: r.need || '',\n  budget: r.budget || '',\n  bookingTime: r.booking_time || '',\n  meetingLink: r.meeting_link || '',\n};\n\n// Short memory: the bot's previous message to this phone (saved by \"Build Reply\"),\n// so a bare \"yes\" / \"haan\" after \"Want to book a call?\" is understood.\nconst memory = $getWorkflowStaticData('global');\n// A brand-new lead (no CRM row, e.g. row deleted for a fresh demo) starts with no memory.\nstate.lastBotReply = isNew ? '' : ((memory.lastBot && memory.lastBot[m.phone]) || '');\n// Recent turns of this enquiry (saved by \"Build Reply\"), so the AI keeps the context.\nconst turns = isNew ? [] : ((memory.history && memory.history[m.phone]) || []);\nstate.eventId = isNew ? '' : ((memory.events && memory.events[m.phone]) || '');\nconst historyText = turns.length\n  ? turns.map((h) => `User: ${JSON.stringify(h.u)}\\nYou: ${JSON.stringify(h.b)}`).join('\\n')\n  : '(none)';\n\nconst prompt = `You are a friendly property assistant on Telegram / WhatsApp for \"Pehla Ghar Realty\",\na real-estate brokerage that helps people buy flats and homes in Gurugram, Noida and Delhi NCR.\nCurrent IST time: ${m.now}\nLead stage: ${state.currentStage}\nKnown need: ${state.need || 'unknown'}\nKnown budget: ${state.budget || 'unknown'}\nBooked call: ${state.bookingTime ? state.bookingTime + ' IST' : 'none'}\nConversation so far (oldest first):\n${historyText}\nYour previous message to them: ${JSON.stringify(state.lastBotReply || '(none)')}\nNew user message: ${JSON.stringify(m.text)}\n\nReturn ONLY JSON with this shape:\n{\n  \"intent\": \"greeting\" | \"sharing_needs\" | \"booking\" | \"reschedule\" | \"question\" | \"other\",\n  \"need\": string or null,\n  \"budget\": string or null,\n  \"booking_time\": string or null,\n  \"reply\": string\n}\n\nField rules:\n- intent \"sharing_needs\": they mention locality/city, BHK or property type, ready-to-move vs\n  under-construction, or budget.\n- intent \"booking\": ONLY if they explicitly ask to book/schedule a call or a site visit,\n  or clearly agree to one (\"yes book it\", \"sure, Saturday works\").\n  If your previous message offered a call or site visit and they simply agree\n  (\"yes\", \"ok\", \"sure\", \"haan\"), that IS booking.\n  \"nice to meet you\", \"call me with prices\", \"can I visit your website\" are NOT booking.\n- intent \"reschedule\": the lead stage is already Booked and they want a different day/time\n  (\"can we do 6pm instead\", \"kal ki jagah parso\", \"change it to Monday 11am\").\n  Use the conversation so far: if you asked them for a new time and they now give one, that is reschedule.\n- need: short summary, e.g. \"3BHK in Gurugram, ready to move\", or null if not mentioned.\n- budget: e.g. \"around 1.2 Cr\" or \"under 80 lakh\", or null if not mentioned.\n- booking_time: ISO 8601 with +05:30 if they asked for a specific day/time (for booking or\n  reschedule), worked out from the current IST time above, else null.\n- The user may write in Hinglish; understand it, and reply in the same style they used\n  (Hinglish in Roman script if they wrote Hinglish, otherwise simple English).\n\nReply rules (max 2 short sentences):\n- If locality/BHK or budget is unknown, ask for the most important missing one.\n- If both are known, briefly confirm and offer to book a quick call with a property advisor\n  (on Google Meet) to shortlist options and plan a site visit.\n- Use the conversation so far: never ask again for something they already told you.\n- If intent is booking, say you are booking it (the system adds the time and link).\n- If intent is reschedule with a booking_time, say you are moving the call (the system adds the\n  new time). If they want to reschedule but gave no time, ask which day and time works.\n- Cancelling: say the team will confirm the cancellation in this chat.\n- Amenity questions (parking, gym, pool, security, power backup, schools nearby): say most\n  societies in their range offer these and the advisor will confirm for each shortlisted project;\n  never claim a specific project has them. Then continue with the missing info or the call offer.\n- Never invent prices, project names, addresses or availability. Be warm and short.`;\n\n// OpenRouter (OpenAI-compatible). `models` = fallback order if one is busy.\nstate.aiBody = {\n  // Free models (OpenRouter allows max 3). GLM is fastest (~4 s) when not busy; Nemotron\n  // (~15-20 s) and openrouter/free (picks any free model that's up) are the backups.\n  // Free models share capacity with everyone, so at busy times all can return 429.\n  models: ['z-ai/glm-5.3:free', 'nvidia/nemotron-3.5-super-vl:free', 'openrouter/free'],\n  messages: [{ role: 'user', content: prompt }],\n  response_format: { type: 'json_object' },\n  temperature: 0.3,\n  // Room for \"thinking\" fallback models; keep their reasoning short and out of the answer\n  max_tokens: 1500,\n  reasoning: { effort: 'low', exclude: true },\n};\n\nreturn [{ json: state }];\n"
       },
-      "notes": "[SECTION 2 - LEAD LOOKUP + AI] Merges the message with the CRM row + the last bot reply; builds the AI prompt."
+      "notes": "[SECTION 2 - LEAD LOOKUP + AI] Merges the message with the CRM row + the last 6 chat turns; builds the AI prompt."
     },
     {
-      "id": "8154d567-cfed-4ced-b604-07bca718e827",
+      "id": "4fa2cb14-fb85-41ee-9c9e-358f0d66983a",
       "name": "AI Extract Intent",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -197,7 +197,7 @@
       "notes": "[SECTION 2 - LEAD LOOKUP + AI] THE ONLY AI CALL: OpenRouter free models, 22 s deadline -> intent, need, budget, time, reply."
     },
     {
-      "id": "703b3376-98f7-4bdc-bec8-299db611bd9c",
+      "id": "7dd650f0-9fc4-40d2-bc7d-91a6570b2347",
       "name": "Note: Stage rule",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -206,15 +206,15 @@
         120
       ],
       "parameters": {
-        "content": "## 3. Stage rule (code decides)\nNew = first message\nEngaged = later reply sharing locality / BHK / budget\nBooked = explicit booking, or \"yes\" after an offer\nForward only. Keyword fallback if the AI fails.",
+        "content": "## 3. Stage rule (code decides)\nNew = first message\nEngaged = later reply sharing locality / BHK / budget\nBooked = explicit booking, or \"yes\" after an offer\nForward only. Booked + new time = reschedule. Keyword fallback if the AI fails.",
         "width": 440,
-        "height": 460,
+        "height": 640,
         "color": 3
       },
       "notes": "[SECTION 3 - STAGE RULE (code decides)] Section header (sticky note)."
     },
     {
-      "id": "91875889-8765-4ef0-8f1d-18033800ad49",
+      "id": "609baf26-4c53-4cee-9046-a136f521690d",
       "name": "Decide Stage",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -223,12 +223,12 @@
         400
       ],
       "parameters": {
-        "jsCode": "// THE STAGE RULE. AI proposes, code decides. Stages only move forward.\nconst s = $('Load Lead State').first().json;\n\n// 1. Parse AI output safely (on any failure we fall back to keywords)\n//    Free models sometimes wrap JSON in ```json fences or add text around it.\nlet ai = {};\ntry {\n  const raw = String($input.first().json.choices[0].message.content || '');\n  const body = raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);\n  ai = JSON.parse(body) || {};\n  if (typeof ai !== 'object' || Array.isArray(ai)) ai = {};\n} catch (e) {\n  ai = {};\n}\nconst clean = (v) => (v && v !== 'null' && v !== 'unknown' ? String(v).trim() : '');\n\n// 2. Keyword backup (works even if the AI is down)\n//    Booking needs a booking VERB and a meeting NOUN, so \"nice to meet you\"\n//    or \"call me with prices\" do not book anyone.\nconst t = s.text.toLowerCase();\nconst kwBooking =\n  /\\b(book|schedule|arrange|set up|fix)\\b[\\s\\S]*\\b(call|zoom|meet|meeting|visit|demo|appointment|slot)\\b/.test(t) ||\n  // Hinglish puts the verb last: \"kal 5 baje call book kar do\", \"site visit fix karo\"\n  /\\b(call|meeting|visit|appointment|slot)\\b[\\s\\S]*\\b(book|fix|schedule)\\s*(kar|karo|kardo|karna|karwa|karwao|kariye|kijiye)\\b/.test(t);\n// A bare \"yes/ok/haan\" right after the bot offered a call also counts as booking\nconst offeredCall = /(book|set up|schedule|arrange|fix)\\b.*\\b(call|visit|meet)|\\b(call|visit|meeting)\\b.*\\b(book|schedule|arrange|fix)/i.test(s.lastBotReply || '');\nconst kwAgree = offeredCall && /^(yes|yeah|yep|yup|ok|okay|sure|haan|haanji|ha|han|hn|ji|done|please|go ahead|theek hai|thik hai|chalega|bilkul|kar do|kardo|zaroor|jarur)\\b/.test(t);\n// Closing the chat: only a \"no\" that answers our own \"anything else?\" question\nconst askedAnythingElse = /anything else/i.test(s.lastBotReply || '');\nconst kwNo = /^(no|nope|nah|na|nahi|nahin|nhi|nai|ji nahi|nahi ji|koi nahi|nothing|kuch nahi|kuch bhi nahi|aur kuch nahi|bas|bus|that'?s all|that'?s it|all good|no thanks?|no thank you|nothing else|thanks,? that'?s all)\\b/.test(t);\n// Short answers only: \"no, but can you also check Noida?\" keeps the chat open\nconst endChat = askedAnythingElse && kwNo && !kwBooking && t.length <= 40 && !t.includes(\"?\") && !/\\b(but|also|lekin|par|magar)\\b|\\baur\\b(?! kuch nahi)/.test(t.replace(/^aur kuch nahi/, ''));\nconst kwNeeds =\n  /\\d+(\\.\\d+)?\\s*(k|lakh|lac|l|cr|crore)\\b|\\b[1-5]\\s*-?\\s*bhk\\b|budget|flat|apartment|villa|plot|builder floor|ready to move|under construction|sq\\.?\\s*ft/.test(t);\n\n// 3. Merge what we know (keep old values if nothing new was found).\n//    If the AI is down, keep the raw message as the need and pull a budget like \"50k\".\nconst aiOk = Object.keys(ai).length > 0;\nconst kwBudget = (t.match(/\\b(under|below|upto|up to|around|max)?\\s*₹?\\s*\\d+(\\.\\d+)?\\s*(k|lakh|lac|l|cr|crore)\\b/) || [''])[0].trim();\nconst need = clean(ai.need) || s.need || (!aiOk && kwNeeds ? s.text.slice(0, 120) : '');\nconst budget = clean(ai.budget) || s.budget || (!aiOk ? kwBudget : '');\n\n// 4. Stage rule\n//    New     = first message (always, even if it already mentions needs; those are still saved)\n//    Engaged = a later reply that shares a need or budget (a repeated \"hi\" does not count)\n//    Booked  = explicit booking request (allowed even on the first message)\nconst ORDER = ['New', 'Engaged', 'Booked'];\nlet proposed = 'New';\nconst sharedInfo = ai.intent === 'sharing_needs' || clean(ai.need) || clean(ai.budget) || kwNeeds;\nif (!s.isNew && sharedInfo) proposed = 'Engaged';\nif (ai.intent === 'booking' || kwBooking || kwAgree) proposed = 'Booked';\nconst current = ORDER.includes(s.currentStage) ? s.currentStage : 'New';\nconst stage = endChat ? current : ORDER[Math.max(ORDER.indexOf(current), ORDER.indexOf(proposed))];\nconst bookNow = stage === 'Booked' && current !== 'Booked'; // create only one event\n\n// 5. Booking time: requested time, else tomorrow 11:00 IST; never in the past\nconst nowIst = $now.setZone('Asia/Kolkata');\nlet start = clean(ai.booking_time) ? DateTime.fromISO(clean(ai.booking_time)).setZone('Asia/Kolkata') : null;\nif (!start || !start.isValid || start < nowIst) {\n  start = nowIst.plus({ days: 1 }).set({ hour: 11, minute: 0, second: 0, millisecond: 0 });\n}\nconst end = start.plus({ minutes: 30 });\n\n// 6. Reply, with safe fallbacks for odd input or AI failure\nlet reply = clean(ai.reply);\nif (s.hasMedia) reply = \"Thanks! I can only read text messages for now. Which area are you looking in, how many BHK, and what's your budget?\";\nelse if (s.isEmpty) reply = \"Hi! Which area are you looking in, how many BHK, and what's your budget?\";\nelse if (!reply) {\n  if (current === 'Booked') reply = `You're all set! Your call is booked for ${s.bookingTime} IST. Reply here if you need anything else.`;\n  else if (!need) reply = \"Hi! Thanks for reaching out to Pehla Ghar Realty. Which area are you looking in, and how many BHK?\";\n  else if (!budget) reply = 'Got it! What budget do you have in mind?';\n  else reply = 'Great, we can help with that. Would you like to book a quick call with our property advisor to shortlist options?';\n}\nif (endChat) {\n  reply = current === 'Booked'\n    ? `Thank you for choosing Pehla Ghar Realty! Your call on ${s.bookingTime} IST stays booked. Message us anytime if you need anything else.`\n    : 'Thank you for reaching out to Pehla Ghar Realty! Message us anytime if you need help finding a home.';\n}\n\nreturn [{\n  json: {\n    ...s,\n    aiIntent: ai.intent || '',\n    aiOk,\n    stage,\n    bookNow,\n    endChat,\n    need,\n    budget,\n    startIso: start.toISO({ suppressMilliseconds: true }),\n    endIso: end.toISO({ suppressMilliseconds: true }),\n    startPretty: start.toFormat('d LLL, h:mm a'),\n    reply,\n  },\n}];\n"
+        "jsCode": "// THE STAGE RULE. AI proposes, code decides. Stages only move forward.\nconst s = $('Load Lead State').first().json;\n\n// 1. Parse AI output safely (on any failure we fall back to keywords)\n//    Free models sometimes wrap JSON in ```json fences or add text around it.\nlet ai = {};\ntry {\n  const raw = String($input.first().json.choices[0].message.content || '');\n  const body = raw.slice(raw.indexOf('{'), raw.lastIndexOf('}') + 1);\n  ai = JSON.parse(body) || {};\n  if (typeof ai !== 'object' || Array.isArray(ai)) ai = {};\n} catch (e) {\n  ai = {};\n}\nconst clean = (v) => (v && v !== 'null' && v !== 'unknown' ? String(v).trim() : '');\n\n// 2. Keyword backup (works even if the AI is down)\n//    Booking needs a booking VERB and a meeting NOUN, so \"nice to meet you\"\n//    or \"call me with prices\" do not book anyone.\nconst t = s.text.toLowerCase();\nconst kwBooking =\n  /\\b(book|schedule|arrange|set up|fix)\\b[\\s\\S]*\\b(call|zoom|meet|meeting|visit|demo|appointment|slot)\\b/.test(t) ||\n  // Hinglish puts the verb last: \"kal 5 baje call book kar do\", \"site visit fix karo\"\n  /\\b(call|meeting|visit|appointment|slot)\\b[\\s\\S]*\\b(book|fix|schedule)\\s*(kar|karo|kardo|karna|karwa|karwao|kariye|kijiye)\\b/.test(t);\n// A bare \"yes/ok/haan\" right after the bot offered a call also counts as booking\nconst offeredCall = /(book|set up|schedule|arrange|fix)\\b.*\\b(call|visit|meet)|\\b(call|visit|meeting)\\b.*\\b(book|schedule|arrange|fix)/i.test(s.lastBotReply || '');\nconst kwAgree = offeredCall && /^(yes|yeah|yep|yup|ok|okay|sure|haan|haanji|ha|han|hn|ji|done|please|go ahead|theek hai|thik hai|chalega|bilkul|kar do|kardo|zaroor|jarur)\\b/.test(t);\n// Closing the chat: only a \"no\" that answers our own \"anything else?\" question\nconst askedAnythingElse = /anything else/i.test(s.lastBotReply || '');\nconst kwNo = /^(no|nope|nah|na|nahi|nahin|nhi|nai|ji nahi|nahi ji|koi nahi|nothing|kuch nahi|kuch bhi nahi|aur kuch nahi|bas|bus|that'?s all|that'?s it|all good|no thanks?|no thank you|nothing else|thanks,? that'?s all)\\b/.test(t);\n// Short answers only: \"no, but can you also check Noida?\" keeps the chat open\nconst endChat = askedAnythingElse && kwNo && !kwBooking && t.length <= 40 && !t.includes(\"?\") && !/\\b(but|also|lekin|par|magar)\\b|\\baur\\b(?! kuch nahi)/.test(t.replace(/^aur kuch nahi/, ''));\n// Moving an existing booking: \"reschedule\", \"change the time\", \"time badal do\", \"6 baje kar do\"\n// Keyword time reader (used when the AI is down): \"5pm\", \"5:30 pm\", \"5 baje\", \"17:00\",\n// with \"today/aaj\", \"tomorrow/kal\", \"day after/parso\" or a weekday. Without a day word it keeps\n// the day of the current booking (if any), else tomorrow. Returns null if no time is found.\nconst nowZ = $now.setZone('Asia/Kolkata');\nconst parseKwTime = (txt, baseDay) => {\n  let h = null, mi = 0;\n  const m1 = txt.match(/\\b(\\d{1,2})(?:[:.](\\d{2}))?\\s*(am|pm|baje|bje)\\b/);\n  const m2 = txt.match(/\\b([01]?\\d|2[0-3]):([0-5]\\d)\\b/);\n  if (m1) {\n    h = Number(m1[1]); mi = Number(m1[2] || 0);\n    const ap = m1[3];\n    if (ap === 'pm' && h < 12) h += 12;\n    if (ap === 'am' && h === 12) h = 0;\n    if ((ap === 'baje' || ap === 'bje') && h >= 1 && h <= 7) h += 12; // \"5 baje\" = 5 PM\n    if (/\\b(shaam|sham|evening|raat)\\b/.test(txt) && h < 12) h += 12;\n  } else if (m2) { h = Number(m2[1]); mi = Number(m2[2]); }\n  if (h === null || h > 23 || mi > 59) return null;\n  let day = baseDay;\n  if (/\\b(today|aaj)\\b/.test(txt)) day = nowZ;\n  else if (/\\b(day after tomorrow|parso|parson)\\b/.test(txt)) day = nowZ.plus({ days: 2 });\n  else if (/\\b(tomorrow|tmrw|tmr|kal)\\b/.test(txt)) day = nowZ.plus({ days: 1 });\n  else {\n    const days = ['monday', 'tuesday', 'wednesday', 'thursday', 'friday', 'saturday', 'sunday'];\n    const i = days.findIndex((d) => new RegExp('\\\\b' + d.slice(0, 3) + '(' + d.slice(3) + ')?\\\\b').test(txt));\n    if (i >= 0) { let d = nowZ.set({ weekday: i + 1 }); if (d <= nowZ) d = d.plus({ weeks: 1 }); day = d; }\n  }\n  if (!day) day = nowZ.plus({ days: 1 });\n  return day.set({ hour: h, minute: mi, second: 0, millisecond: 0 });\n};\nconst bookedAt = s.bookingTime ? DateTime.fromFormat(s.bookingTime, 'd LLL, h:mm a', { zone: 'Asia/Kolkata' }) : null;\nconst kwTime = parseKwTime(t, bookedAt && bookedAt.isValid ? bookedAt : null);\n\nconst kwReschedule =\n  /\\b(reschedule|postpone|prepone)\\b/.test(t) ||\n  // \"make it 5pm\", \"5pm instead\", \"change to 6\", \"6 baje kar do\"\n  (!!kwTime && /\\b(make it|instead|change|shift|move|kar do|kardo|karo|rakh do|rakho|better)\\b/.test(t)) ||\n  /\\b(change|shift|move)\\b[\\s\\S]*\\b(time|call|meeting|slot|booking|date|day)\\b/.test(t) ||\n  /\\b(time|call|meeting|slot|date)\\b[\\s\\S]*\\b(change|badal|badlo|shift)\\b/.test(t);\nconst kwNeeds =\n  /\\d+(\\.\\d+)?\\s*(k|lakh|lac|l|cr|crore)\\b|\\b[1-5]\\s*-?\\s*bhk\\b|budget|flat|apartment|villa|plot|builder floor|ready to move|under construction|sq\\.?\\s*ft/.test(t);\n\n// 3. Merge what we know (keep old values if nothing new was found).\n//    If the AI is down, keep the raw message as the need and pull a budget like \"50k\".\nconst aiOk = Object.keys(ai).length > 0;\nconst kwBudget = (t.match(/\\b(under|below|upto|up to|around|max)?\\s*₹?\\s*\\d+(\\.\\d+)?\\s*(k|lakh|lac|l|cr|crore)\\b/) || [''])[0].trim();\nconst need = clean(ai.need) || s.need || (!aiOk && kwNeeds ? s.text.slice(0, 120) : '');\nconst budget = clean(ai.budget) || s.budget || (!aiOk ? kwBudget : '');\n\n// 4. Stage rule\n//    New     = first message (always, even if it already mentions needs; those are still saved)\n//    Engaged = a later reply that shares a need or budget (a repeated \"hi\" does not count)\n//    Booked  = explicit booking request (allowed even on the first message)\nconst ORDER = ['New', 'Engaged', 'Booked'];\nlet proposed = 'New';\nconst sharedInfo = ai.intent === 'sharing_needs' || clean(ai.need) || clean(ai.budget) || kwNeeds;\nif (!s.isNew && sharedInfo) proposed = 'Engaged';\nif (ai.intent === 'booking' || kwBooking || kwAgree) proposed = 'Booked';\nconst current = ORDER.includes(s.currentStage) ? s.currentStage : 'New';\nconst stage = endChat ? current : ORDER[Math.max(ORDER.indexOf(current), ORDER.indexOf(proposed))];\nlet bookNow = stage === 'Booked' && current !== 'Booked'; // create only one event\n\n// 5. Booking time: requested time, else tomorrow 11:00 IST; never in the past\nconst nowIst = nowZ;\nlet start = clean(ai.booking_time) ? DateTime.fromISO(clean(ai.booking_time)).setZone('Asia/Kolkata') : null;\nif ((!start || !start.isValid) && kwTime) start = kwTime;\nif (!start || !start.isValid || start < nowIst) {\n  start = nowIst.plus({ days: 1 }).set({ hour: 11, minute: 0, second: 0, millisecond: 0 });\n}\nconst end = start.plus({ minutes: 30 });\n\n// 5b. Reschedule: already Booked + asks for another time (AI intent or keywords) + a valid new time.\n//     Moves the existing Calendar event (same Meet link). Without a usable time we just ask for one.\nlet newTime = clean(ai.booking_time) ? DateTime.fromISO(clean(ai.booking_time)).setZone('Asia/Kolkata') : null;\nif ((!newTime || !newTime.isValid) && kwTime) newTime = kwTime;\nconst hasNewTime = !!(newTime && newTime.isValid && newTime > nowIst);\n// \"book it for 6pm instead\" after a booking also counts, if the time is different\nconst differentTime = hasNewTime && newTime.toFormat('d LLL, h:mm a') !== s.bookingTime;\nconst wantsReschedule = current === 'Booked' && !endChat &&\n  (ai.intent === 'reschedule' || kwReschedule || (ai.intent === 'booking' && differentTime));\nlet reschedule = wantsReschedule && differentTime;\nif (reschedule && !s.eventId) { bookNow = true; reschedule = false; } // no saved event: create a new one\n\n// 6. Reply, with safe fallbacks for odd input or AI failure\nlet reply = clean(ai.reply);\nif (s.hasMedia) reply = \"Thanks! I can only read text messages for now. Which area are you looking in, how many BHK, and what's your budget?\";\nelse if (s.isEmpty) reply = \"Hi! Which area are you looking in, how many BHK, and what's your budget?\";\nelse if (!reply) {\n  if (current === 'Booked' && reschedule) reply = 'Moving your call.';\n  else if (current === 'Booked') reply = `You're all set! Your call is booked for ${s.bookingTime} IST. Reply here if you need anything else.`;\n  else if (!need) reply = \"Hi! Thanks for reaching out to Pehla Ghar Realty. Which area are you looking in, and how many BHK?\";\n  else if (!budget) reply = 'Got it! What budget do you have in mind?';\n  else reply = 'Great, we can help with that. Would you like to book a quick call with our property advisor to shortlist options?';\n}\nif (wantsReschedule && !hasNewTime && !s.hasMedia && !s.isEmpty && (!aiOk || !clean(ai.reply))) {\n  reply = 'Sure, I can move your call. Which day and time works better for you?';\n}\nif (endChat) {\n  reply = current === 'Booked'\n    ? `Thank you for choosing Pehla Ghar Realty! Your call on ${s.bookingTime} IST stays booked. Message us anytime if you need anything else.`\n    : 'Thank you for reaching out to Pehla Ghar Realty! Message us anytime if you need help finding a home.';\n}\n\nreturn [{\n  json: {\n    ...s,\n    aiIntent: ai.intent || '',\n    aiOk,\n    stage,\n    bookNow,\n    reschedule,\n    endChat,\n    need,\n    budget,\n    startIso: start.toISO({ suppressMilliseconds: true }),\n    endIso: end.toISO({ suppressMilliseconds: true }),\n    startPretty: start.toFormat('d LLL, h:mm a'),\n    reply,\n  },\n}];\n"
       },
       "notes": "[SECTION 3 - STAGE RULE (code decides)] Stage rule: New -> Engaged -> Booked, forward only. AI proposes, code decides; keyword fallback."
     },
     {
-      "id": "9bf909ef-db7f-4b33-82b5-d9787b00740f",
+      "id": "d1701749-8f1c-4b68-b7e8-8a35b9671460",
       "name": "Is New Booking?",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.2,
@@ -246,7 +246,7 @@
           },
           "conditions": [
             {
-              "id": "7b90099a-b56a-466d-9786-91bbf2dcead4",
+              "id": "09e164f2-ff6a-43b7-b7b5-bc6903806e29",
               "leftValue": "={{ $json.bookNow }}",
               "rightValue": "",
               "operator": {
@@ -264,7 +264,7 @@
       "notes": "[SECTION 3 - STAGE RULE (code decides)] True only when the lead JUST became Booked -> one calendar event, no double booking."
     },
     {
-      "id": "a5c5fe40-2896-48b7-a764-7a1e5280554a",
+      "id": "62d72c73-37ce-40e5-a983-3ee6e5c48087",
       "name": "Note: Booking + reply + CRM",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -273,15 +273,15 @@
         40
       ],
       "parameters": {
-        "content": "## 4. Booking, reply, CRM\nFirst booking only → Google Calendar event with Meet link. Send the reply via the same channel it came from (3 tries on network errors), then upsert the lead (one row per enquiry) and log both messages. Booked leads get \"anything else?\"; a short no closes the chat. (Pehla Ghar Realty is a made-up demo brand.)",
-        "width": 1260,
-        "height": 540,
+        "content": "## 4. Booking, reply, CRM\nFirst booking → Google Calendar event with Meet link; a Booked lead asking for another time → the same event is moved (same link). Send the reply via the same channel it came from (3 tries on network errors), then upsert the lead (one row per enquiry) and log both messages. Booked leads get \"anything else?\"; a short no closes the chat. (Pehla Ghar Realty is a made-up demo brand.)",
+        "width": 1480,
+        "height": 720,
         "color": 4
       },
       "notes": "[SECTION 4 - BOOKING, REPLY, CRM] Section header (sticky note)."
     },
     {
-      "id": "dfd7f379-075d-4fa9-a55c-ba4b460445f2",
+      "id": "8f0fa61d-676c-44d5-b634-b7f20e85ba15",
       "name": "Create Meet Event",
       "type": "n8n-nodes-base.googleCalendar",
       "typeVersion": 1.3,
@@ -312,26 +312,89 @@
       "notes": "[SECTION 4 - BOOKING, REPLY, CRM] Google Calendar event with a Meet link (first booking only)."
     },
     {
-      "id": "a0bf9ebd-8f06-46bc-9100-f326d0509e9a",
+      "id": "7c67bf29-f6d3-45f7-a9a3-8b934043bf61",
+      "name": "Is Reschedule?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.2,
+      "position": [
+        2200,
+        560
+      ],
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "loose",
+            "version": 2
+          },
+          "conditions": [
+            {
+              "id": "8d41e308-8c82-4f75-a44a-bf55fc2364e9",
+              "leftValue": "={{ $json.reschedule }}",
+              "rightValue": "",
+              "operator": {
+                "type": "boolean",
+                "operation": "true",
+                "singleValue": true
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "looseTypeValidation": true,
+        "options": {}
+      },
+      "notes": "[SECTION 4 - BOOKING, REPLY, CRM] True when a Booked lead asked for a different time (and we saved its event id)."
+    },
+    {
+      "id": "75ccb446-3feb-45b5-aa5c-5a8c2a0566ed",
+      "name": "Update Meet Event",
+      "type": "n8n-nodes-base.googleCalendar",
+      "typeVersion": 1.3,
+      "position": [
+        2420,
+        560
+      ],
+      "onError": "continueRegularOutput",
+      "parameters": {
+        "operation": "update",
+        "calendar": {
+          "__rl": true,
+          "mode": "list",
+          "value": "primary",
+          "cachedResultName": "Primary calendar"
+        },
+        "eventId": "={{ $json.eventId }}",
+        "useDefaultReminders": true,
+        "updateFields": {
+          "start": "={{ $json.startIso }}",
+          "end": "={{ $json.endIso }}"
+        }
+      },
+      "notes": "[SECTION 4 - BOOKING, REPLY, CRM] Moves the existing Calendar event to the new time; the Meet link stays the same."
+    },
+    {
+      "id": "a4d28363-417c-4b2f-a16d-93b3221cce17",
       "name": "Build Reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2420,
+        2640,
         400
       ],
       "parameters": {
-        "jsCode": "// Final reply text. Both IF branches (new booking / no new booking) arrive here.\nconst d = $('Decide Stage').first().json;\nconst cal = $input.first().json || {};\n\nlet reply = d.reply;\nlet meetingLink = d.meetingLink;\nlet bookingTime = d.bookingTime;\n\nif (d.bookNow) {\n  bookingTime = d.startPretty;\n  meetingLink = cal.hangoutLink || '';\n  reply = meetingLink\n    ? `Done! Your call with our property advisor is booked for ${d.startPretty} IST. Join here: ${meetingLink} . We'll shortlist homes for you and plan the site visit on the call.`\n    : `Done! Your call with our property advisor is booked for ${d.startPretty} IST. Our team will send you the meeting link shortly.`;\n}\n\n// After a booking, offer more help; a \"no\" to this closes the chat (see Decide Stage).\nif (d.stage === 'Booked' && !d.endChat && !/anything else/i.test(reply)) {\n  reply += '\\n\\nIs there anything else I can help you with?';\n}\n\n// Remember what we said to this phone, for the next message's context\nconst memory = $getWorkflowStaticData('global');\nmemory.lastBot = memory.lastBot || {};\ndelete memory.lastBot[d.phone]; // re-insert so the newest is last\nmemory.lastBot[d.phone] = reply;\nconst phones = Object.keys(memory.lastBot);\nif (phones.length > 1000) delete memory.lastBot[phones[0]]; // keep memory small\n\n// Chat closed: the next message from this contact starts a new enquiry (new CRM row).\nif (d.endChat) {\n  memory.enquiry = memory.enquiry || {};\n  memory.enquiry[d.contact] = (d.enquiryNo || 1) + 1;\n  delete memory.lastBot[d.phone];\n}\n\nreturn [{\n  json: {\n    ...d,\n    reply,\n    meetingLink,\n    bookingTime,\n  },\n}];\n"
+        "jsCode": "// Final reply text. Both IF branches (new booking / no new booking) arrive here.\nconst d = $('Decide Stage').first().json;\nconst cal = $input.first().json || {};\n\nlet reply = d.reply;\nlet meetingLink = d.meetingLink;\nlet bookingTime = d.bookingTime;\n\nif (d.bookNow) {\n  bookingTime = d.startPretty;\n  meetingLink = cal.hangoutLink || '';\n  reply = meetingLink\n    ? `Done! Your call with our property advisor is booked for ${d.startPretty} IST. Join here: ${meetingLink} . We'll shortlist homes for you and plan the site visit on the call.`\n    : `Done! Your call with our property advisor is booked for ${d.startPretty} IST. Our team will send you the meeting link shortly.`;\n}\n\nif (d.reschedule) {\n  bookingTime = d.startPretty;\n  meetingLink = cal.hangoutLink || d.meetingLink;\n  reply = cal.id\n    ? `Done! Your call is moved to ${d.startPretty} IST. Same link: ${meetingLink} .`\n    : `Got it, ${d.startPretty} IST. Our team will confirm the new time here shortly.`;\n}\n\n// After a booking, offer more help; a \"no\" to this closes the chat (see Decide Stage).\nif (d.stage === 'Booked' && !d.endChat && !/anything else/i.test(reply)) {\n  reply += '\\n\\nIs there anything else I can help you with?';\n}\n\n// Remember what we said to this phone, for the next message's context\nconst memory = $getWorkflowStaticData('global');\nmemory.lastBot = memory.lastBot || {};\ndelete memory.lastBot[d.phone]; // re-insert so the newest is last\nmemory.lastBot[d.phone] = reply;\nconst phones = Object.keys(memory.lastBot);\nif (phones.length > 1000) delete memory.lastBot[phones[0]]; // keep memory small\n\n// Save the Calendar event id (to move it later) and the last few turns (context for the AI)\nmemory.events = memory.events || {};\nif ((d.bookNow || d.reschedule) && cal.id) memory.events[d.phone] = cal.id;\nmemory.history = memory.history || {};\nconst turns = (memory.history[d.phone] || []).concat([{ u: String(d.text || '').slice(0, 300), b: reply.slice(0, 300) }]);\ndelete memory.history[d.phone];\nmemory.history[d.phone] = turns.slice(-6); // last 6 turns\nconst keys = Object.keys(memory.history);\nif (keys.length > 500) delete memory.history[keys[0]];\n\n// Chat closed: the next message from this contact starts a new enquiry (new CRM row).\nif (d.endChat) {\n  memory.enquiry = memory.enquiry || {};\n  memory.enquiry[d.contact] = (d.enquiryNo || 1) + 1;\n  delete memory.lastBot[d.phone];\n  delete memory.history[d.phone];\n}\n\nreturn [{\n  json: {\n    ...d,\n    reply,\n    meetingLink,\n    bookingTime,\n  },\n}];\n"
       },
-      "notes": "[SECTION 4 - BOOKING, REPLY, CRM] Final reply text (booking confirmation + \"anything else?\"); saves the bot memory."
+      "notes": "[SECTION 4 - BOOKING, REPLY, CRM] Final reply text (booking confirmation + \"anything else?\"); saves the chat memory + Calendar event id."
     },
     {
-      "id": "ef0049b2-6ac7-46df-9c4a-24b491436d9b",
+      "id": "2e223975-e1c3-4032-865d-a5c6935998cb",
       "name": "Send Reply",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        2640,
+        2860,
         400
       ],
       "parameters": {
@@ -341,12 +404,12 @@
       "notes": "[SECTION 4 - BOOKING, REPLY, CRM] Sends the reply back on Telegram / WhatsApp; 3 tries on network errors."
     },
     {
-      "id": "945a9595-f9dc-42fa-bdb4-de7641c85268",
+      "id": "0d1cf716-82f9-4080-9a4d-e2ddddb65df0",
       "name": "Upsert Lead",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        2860,
+        3080,
         400
       ],
       "retryOnFail": true,
@@ -513,12 +576,12 @@
       "notes": "[SECTION 4 - BOOKING, REPLY, CRM] Google Sheets append-or-update matched on phone: one row per enquiry."
     },
     {
-      "id": "cefa7f31-38bc-4b4e-b1b8-4ba23b81b20e",
+      "id": "6a6ae139-2183-4cce-aafb-2a526372b07a",
       "name": "Prepare Log Rows",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
       "position": [
-        3080,
+        3300,
         400
       ],
       "parameters": {
@@ -527,12 +590,12 @@
       "notes": "[SECTION 4 - BOOKING, REPLY, CRM] Builds 2 log rows: the message in and the reply out."
     },
     {
-      "id": "d8bf050c-2b3d-4399-a494-9600413f6a2e",
+      "id": "b9320260-f084-4b83-bc73-bcd65be154cf",
       "name": "Log Messages",
       "type": "n8n-nodes-base.googleSheets",
       "typeVersion": 4.5,
       "position": [
-        3300,
+        3520,
         400
       ],
       "onError": "continueRegularOutput",
@@ -561,7 +624,7 @@
       "notes": "[SECTION 4 - BOOKING, REPLY, CRM] Google Sheets append to the Messages tab (full chat history)."
     },
     {
-      "id": "e547903b-e24f-4d1f-a19f-6a47072ee60a",
+      "id": "69297c47-8935-4afe-9a12-ab81bc92552a",
       "name": "Note: Meta verify",
       "type": "n8n-nodes-base.stickyNote",
       "typeVersion": 1,
@@ -578,7 +641,7 @@
       "notes": "[SECTION 5 - WHATSAPP WEBHOOK CHECK (Meta, one time)] Section header (sticky note)."
     },
     {
-      "id": "83145e7c-d3c2-4693-bca5-36ba19a5fc25",
+      "id": "63ae6124-2c48-40bf-b64f-15713faa3c0c",
       "name": "Meta Verify",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
@@ -596,7 +659,7 @@
       "notes": "[SECTION 5 - WHATSAPP WEBHOOK CHECK (Meta, one time)] WhatsApp only: Meta sends a GET with a challenge when the webhook URL is saved."
     },
     {
-      "id": "9c0cb18e-d45a-4c83-8eb2-c01b215c8110",
+      "id": "6b7dbe12-0cd6-4d7a-9d29-26b3bd8cb27d",
       "name": "Check Verify Token",
       "type": "n8n-nodes-base.code",
       "typeVersion": 2,
@@ -610,7 +673,7 @@
       "notes": "[SECTION 5 - WHATSAPP WEBHOOK CHECK (Meta, one time)] Checks the verify token matches."
     },
     {
-      "id": "29b94d56-3d09-409e-aef5-19fc24fc4b43",
+      "id": "779feb0e-5445-4843-9f1a-832883a06a46",
       "name": "Verify Reply",
       "type": "n8n-nodes-base.respondToWebhook",
       "typeVersion": 1.1,
@@ -758,6 +821,35 @@
             "index": 0
           }
         ],
+        [
+          {
+            "node": "Is Reschedule?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Is Reschedule?": {
+      "main": [
+        [
+          {
+            "node": "Update Meet Event",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Build Reply",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Update Meet Event": {
+      "main": [
         [
           {
             "node": "Build Reply",
